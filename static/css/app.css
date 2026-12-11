@@ -1,0 +1,87 @@
+:root {
+    --sidebar-bg: #121b28;
+    --sidebar-hover: #1d2b3f;
+    --sidebar-active: #0d6efd;
+    --page-bg: #f4f6f9;
+}
+
+body {
+    background-color: var(--page-bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.app-sidebar {
+    background-color: var(--sidebar-bg);
+    min-height: calc(100vh - 56px);
+    color: #cfd8e3;
+}
+
+.app-sidebar .nav-link {
+    color: #cfd8e3;
+    border-radius: 0.45rem;
+    padding: 0.6rem 0.85rem;
+    margin-bottom: 0.25rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.app-sidebar .nav-link:hover {
+    background-color: var(--sidebar-hover);
+    color: #ffffff;
+}
+
+.app-sidebar .nav-link.active {
+    background-color: var(--sidebar-active);
+    color: #ffffff;
+}
+
+.kpi-card {
+    border: 0;
+    border-radius: 0.65rem;
+    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+}
+
+.kpi-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.content-card {
+    border: 0;
+    border-radius: 0.65rem;
+    box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+}
+
+.badge-veg {
+    background-color: #198754;
+    color: #fff;
+}
+
+.badge-egg {
+    background-color: #fd7e14;
+    color: #fff;
+}
+
+.badge-nonveg {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+.badge-unknown {
+    background-color: #6c757d;
+    color: #fff;
+}
+
+.chart-container {
+    position: relative;
+    height: 290px;
+}

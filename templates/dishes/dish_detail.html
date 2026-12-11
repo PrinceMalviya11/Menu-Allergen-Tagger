@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}{{ dish.original_dish_id }} | Menu Allergen Tagger{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0"><code>{{ dish.original_dish_id }}</code> — {{ dish.dish_name }}</h2>
+        <p class="text-muted mb-0">Restaurant: {{ dish.restaurant.name }} | Price: &#8377;{{ dish.price }} | Language: {{ dish.get_language_display }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'dishes:edit' dish.pk %}" class="btn btn-outline-primary">Edit</a>
+        <a href="{% url 'reviews:detail' dish.pk %}" class="btn btn-warning">Open Review</a>
+        <form method="post" action="{% url 'dishes:delete' dish.pk %}" class="m-0" onsubmit="return confirm('Delete {{ dish.original_dish_id }}?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger">Delete</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card content-card p-4 h-100">
+            <h5>Menu Record</h5>
+            <p class="mb-2"><strong>Description:</strong><br>{{ dish.description|default:"(Missing / empty description)" }}</p>
+            <p class="mb-0"><strong>Processing Status:</strong> <span class="badge bg-secondary">{{ dish.get_processing_status_display }}</span></p>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card content-card p-4 h-100">
+            <h5>AI Prediction (Stored Separately)</h5>
+            {% if dish.prediction %}
+                <ul class="list-unstyled mb-2">
+                    <li><strong>Diet:</strong> {{ dish.prediction.predicted_diet }} (heuristic score: {{ dish.prediction.diet_confidence|floatformat:2 }})</li>
+                    <li><strong>Nuts:</strong> {{ dish.prediction.nuts_status }} (score: {{ dish.prediction.nuts_confidence|floatformat:2 }})</li>
+                    <li><strong>Dairy:</strong> {{ dish.prediction.dairy_status }} (score: {{ dish.prediction.dairy_confidence|floatformat:2 }})</li>
+                    <li><strong>Gluten:</strong> {{ dish.prediction.gluten_status }} (score: {{ dish.prediction.gluten_confidence|floatformat:2 }})</li>
+                    <li><strong>Needs Review:</strong> {{ dish.prediction.needs_review|yesno:"yes,no" }}</li>
+                </ul>
+                {% if dish.prediction.review_reason %}
+                    <div class="alert alert-warning py-2 small mb-2">{{ dish.prediction.review_reason }}</div>
+                {% endif %}
+                <div class="small text-muted">
+                    <strong>Evidence:</strong> <code>{{ dish.prediction.ingredient_evidence }}</code>
+                </div>
+            {% else %}
+                <p class="text-muted">Not processed yet. Run AI Tagging from the sidebar.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if latest_review %}
+<div class="card content-card p-4 mt-4">
+    <h5>Latest Human Review ({{ latest_review.get_review_status_display }})</h5>
+    <p class="mb-1"><strong>Reviewer:</strong> {{ latest_review.reviewer.username|default:"System" }} | <strong>Reviewed At:</strong> {{ latest_review.reviewed_at }}</p>
+    <p class="mb-1">
+        <strong>Approved Labels:</strong>
+        Diet=<code>{{ latest_review.approved_diet|default:"-" }}</code>,
+        Nuts=<code>{{ latest_review.approved_nuts|default:"-" }}</code>,
+        Dairy=<code>{{ latest_review.approved_dairy|default:"-" }}</code>,
+        Gluten=<code>{{ latest_review.approved_gluten|default:"-" }}</code>
+    </p>
+    <p class="mb-0"><strong>Notes:</strong> {{ latest_review.review_notes|default:"-" }}</p>
+</div>
+{% endif %}
+{% endblock %}

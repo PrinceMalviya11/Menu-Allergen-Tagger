@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% block title %}Upload menu.csv | Menu Allergen Tagger{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">Upload <code>menu.csv</code></h2>
+        <p class="text-muted mb-0">Validate UTF-8 encoding, required columns, duplicate IDs, prices, and import into SQLite.</p>
+    </div>
+    {% if existing_count > 0 %}
+    <form method="post" action="{% url 'tagging:clear' %}" onsubmit="return confirm('Clear all {{ existing_count }} dishes and restaurants from SQLite?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger">
+            <i class="bi bi-trash me-1"></i>Clear Existing Dataset ({{ existing_count }})
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card content-card p-4">
+            <h5 class="mb-3">Select Dataset CSV</h5>
+            <p class="small text-muted">
+                Required columns: <code>id, restaurant, dish_name, description, price</code> (UTF-8, standard quoting).
+                Currently in SQLite: <strong>{{ existing_count }}</strong> dishes across <strong>{{ restaurant_count }}</strong> restaurants.
+            </p>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">CSV File (menu.csv)</label>
+                    <input type="file" name="file" accept=".csv,text/csv" class="form-control" required>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="strict_dataset_counts" id="strictCounts" {% if strict_checked %}checked{% endif %}>
+                    <label class="form-check-label small" for="strictCounts">
+                        Enforce exact benchmark dataset validation (300 dishes &amp; 8 restaurants)
+                    </label>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" name="action" value="validate" class="btn btn-outline-primary">
+                        <i class="bi bi-check2-circle me-1"></i>Validate Only
+                    </button>
+                    <button type="submit" name="action" value="import" class="btn btn-primary">
+                        <i class="bi bi-database-add me-1"></i>Validate &amp; Import to SQLite
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card content-card p-4">
+            <h5 class="mb-3">Validation &amp; Import Statistics</h5>
+            {% if validation_result %}
+                <div class="row g-2 mb-3">
+                    <div class="col-6"><div class="p-2 bg-light rounded">Total Rows: <strong>{{ validation_result.stats.total_rows }}</strong></div></div>
+                    <div class="col-6"><div class="p-2 bg-light rounded">Valid Rows: <strong class="text-success">{{ validation_result.stats.valid_rows }}</strong></div></div>
+                    <div class="col-6"><div class="p-2 bg-light rounded">Failed Rows: <strong class="text-danger">{{ validation_result.stats.failed_rows }}</strong></div></div>
+                    <div class="col-6"><div class="p-2 bg-light rounded">Duplicate Rows: <strong class="text-warning">{{ validation_result.stats.duplicate_rows }}</strong></div></div>
+                    <div class="col-6"><div class="p-2 bg-light rounded">Restaurants Detected: <strong>{{ validation_result.stats.restaurant_count }}</strong></div></div>
+                    <div class="col-6"><div class="p-2 bg-light rounded">Empty Descriptions: <strong>{{ validation_result.stats.empty_description_count }}</strong></div></div>
+                </div>
+
+                {% if validation_result.warnings %}
+                    <div class="alert alert-warning small">
+                        <strong>Notices:</strong>
+                        <ul class="mb-0">
+                            {% for w in validation_result.warnings %}<li>{{ w }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                {% if validation_result.errors %}
+                    <div class="alert alert-danger small">
+                        <strong>Validation Errors:</strong>
+                        <ul class="mb-0">
+                            {% for e in validation_result.errors|slice:":20" %}<li>{{ e }}</li>{% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                {% if import_summary %}
+                    <div class="alert alert-success small mb-0">
+                        Imported <strong>{{ import_summary.imported_dishes }}</strong> dishes across
+                        <strong>{{ import_summary.restaurants_total }}</strong> restaurants.
+                        <div class="mt-2">
+                            <form method="post" action="{% url 'tagging:process' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="bi bi-cpu me-1"></i>Process Imported Dataset Now
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+            {% else %}
+                <p class="text-muted mb-0">Upload a CSV file to view row validation, duplicate checks, and import statistics.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block title %}Manage Dishes | Menu Allergen Tagger{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">Manage Dishes</h2>
+        <p class="text-muted mb-0">Search and filter {{ total_filtered }} matching dishes across restaurants, diets, allergens, and review statuses.</p>
+    </div>
+    <a href="{% url 'dishes:create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Add Dish
+    </a>
+</div>
+
+<form method="get" class="card content-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Search</label>
+            <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="ID, dish name, description...">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Restaurant</label>
+            <select name="restaurant" class="form-select">
+                <option value="">All Restaurants</option>
+                {% for r in restaurants %}
+                    <option value="{{ r.pk }}" {% if filters.restaurant == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Diet</label>
+            <select name="diet" class="form-select">
+                <option value="">All Diets</option>
+                <option value="veg" {% if filters.diet == 'veg' %}selected{% endif %}>Veg</option>
+                <option value="egg" {% if filters.diet == 'egg' %}selected{% endif %}>Egg</option>
+                <option value="non-veg" {% if filters.diet == 'non-veg' %}selected{% endif %}>Non-Veg</option>
+                <option value="unknown" {% if filters.diet == 'unknown' %}selected{% endif %}>Unknown</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Allergen Positive</label>
+            <select name="allergen" class="form-select">
+                <option value="">Any Allergen</option>
+                <option value="nuts" {% if filters.allergen == 'nuts' %}selected{% endif %}>Nuts (Yes)</option>
+                <option value="dairy" {% if filters.allergen == 'dairy' %}selected{% endif %}>Dairy (Yes)</option>
+                <option value="gluten" {% if filters.allergen == 'gluten' %}selected{% endif %}>Gluten (Yes)</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Review Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="processed" {% if filters.status == 'processed' %}selected{% endif %}>Auto-Tagged</option>
+                <option value="review" {% if filters.status == 'review' %}selected{% endif %}>Needs Review</option>
+                <option value="reviewed" {% if filters.status == 'reviewed' %}selected{% endif %}>Human Reviewed</option>
+            </select>
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="submit" class="btn btn-primary">Filter</button>
+        </div>
+    </div>
+</form>
+
+<div class="card content-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Restaurant</th>
+                    <th>Dish Name</th>
+                    <th>Price</th>
+                    <th>Lang</th>
+                    <th>AI Diet</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in dishes %}
+                <tr>
+                    <td><code>{{ d.original_dish_id }}</code></td>
+                    <td>{{ d.restaurant.name }}</td>
+                    <td>
+                        <a href="{% url 'dishes:detail' d.pk %}" class="fw-semibold text-decoration-none">{{ d.dish_name }}</a>
+                        <div class="small text-muted">{{ d.description|default:"(empty description)"|truncatechars:65 }}</div>
+                    </td>
+                    <td>&#8377;{{ d.price }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ d.language }}</span></td>
+                    <td>
+                        {% if d.prediction %}
+                            <span class="badge bg-secondary">{{ d.prediction.predicted_diet }}</span>
+                        {% else %}
+                            <span class="text-muted small">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if d.processing_status == 'processed' %}
+                            <span class="badge bg-success">Auto-Tagged</span>
+                        {% elif d.processing_status == 'reviewed' %}
+                            <span class="badge bg-info text-dark">Reviewed</span>
+                        {% elif d.processing_status == 'review' %}
+                            <span class="badge bg-warning text-dark">Needs Review</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{% url 'dishes:detail' d.pk %}" class="btn btn-sm btn-outline-secondary">View</a>
+                        <a href="{% url 'dishes:edit' d.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                        {% if d.processing_status == 'review' %}
+                            <a href="{% url 'reviews:detail' d.pk %}" class="btn btn-sm btn-warning">Review</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No dishes match your filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&restaurant={{ filters.restaurant }}&diet={{ filters.diet }}&allergen={{ filters.allergen }}&status={{ filters.status }}">Previous</a></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&restaurant={{ filters.restaurant }}&diet={{ filters.diet }}&allergen={{ filters.allergen }}&status={{ filters.status }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dashboard | Menu Allergen Tagger{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="mb-0">Menu Allergen Tagger Dashboard</h2>
+        <p class="text-muted mb-0">Live SQLite analytics across restaurants, diet labels, allergens, and human review queue.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'tagging:upload' %}" class="btn btn-outline-primary">
+            <i class="bi bi-upload me-1"></i>Upload menu.csv
+        </a>
+        <form method="post" action="{% url 'tagging:process' %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-cpu me-1"></i>Run AI Tagging
+            </button>
+        </form>
+        <a href="{% url 'reports:download_tags' %}" class="btn btn-success">
+            <i class="bi bi-download me-1"></i>Download tags.csv
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Total Dishes</div>
+            <div class="kpi-value">{{ stats.total_dishes }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Total Restaurants</div>
+            <div class="kpi-value">{{ stats.total_restaurants }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Processed Dishes</div>
+            <div class="kpi-value text-primary">{{ stats.processed_dishes }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Pending Dishes</div>
+            <div class="kpi-value text-secondary">{{ stats.pending_dishes }}</div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Automatically Tagged</div>
+            <div class="kpi-value text-success">{{ stats.auto_tagged }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Requiring Human Review</div>
+            <div class="kpi-value text-warning">{{ stats.needs_review }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Veg Dishes</div>
+            <div class="kpi-value text-success">{{ stats.veg }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Egg Dishes</div>
+            <div class="kpi-value text-warning">{{ stats.egg }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-2">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Non-Veg Dishes</div>
+            <div class="kpi-value text-danger">{{ stats.non_veg }}</div>
+        </div>
+    </div>
+
+    <div class="col-sm-4">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Nuts-Positive Dishes</div>
+            <div class="kpi-value">{{ stats.nuts_positive }}</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Dairy-Positive Dishes</div>
+            <div class="kpi-value">{{ stats.dairy_positive }}</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card kpi-card p-3">
+            <div class="kpi-label">Gluten-Positive Dishes</div>
+            <div class="kpi-value">{{ stats.gluten_positive }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card content-card p-3">
+            <h5 class="mb-3">1. Diet Classification Distribution</h5>
+            <div class="chart-container"><canvas id="dietChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card content-card p-3">
+            <h5 class="mb-3">2. Allergen Distribution (Positive Detections)</h5>
+            <div class="chart-container"><canvas id="allergenChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card content-card p-3">
+            <h5 class="mb-3">3. Automatic Tagging vs Human Review</h5>
+            <div class="chart-container"><canvas id="reviewChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card content-card p-3">
+            <h5 class="mb-3">4. Restaurant-Wise Dish Distribution</h5>
+            <div class="chart-container"><canvas id="restaurantChart"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<script id="dashboard-chart-data" type="application/json">{{ chart_data_json|safe }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

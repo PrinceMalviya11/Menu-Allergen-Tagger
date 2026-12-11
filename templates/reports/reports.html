@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% block title %}Final Results & tags.csv | Menu Allergen Tagger{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="mb-0">Final Tagging Report &amp; CSV Export</h2>
+        <p class="text-muted mb-0">Exact output schema: <code>id,diet,nuts,dairy,gluten,needs_review</code></p>
+    </div>
+    <a href="{% url 'reports:download_tags' %}" class="btn btn-success btn-lg">
+        <i class="bi bi-download me-2"></i>Download tags.csv
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card kpi-card p-3"><div class="kpi-label">Total Input Records</div><div class="kpi-value">{{ validation.input_count }}</div></div></div>
+    <div class="col-md-3"><div class="card kpi-card p-3"><div class="kpi-label">Successfully Classified</div><div class="kpi-value text-success">{{ validation.classified_count }}</div></div></div>
+    <div class="col-md-3"><div class="card kpi-card p-3"><div class="kpi-label">Requiring Review (Unresolved)</div><div class="kpi-value text-warning">{{ validation.needs_review_count }}</div></div></div>
+    <div class="col-md-3"><div class="card kpi-card p-3"><div class="kpi-label">Total Output Records</div><div class="kpi-value text-primary">{{ validation.output_count }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card content-card p-3 h-100">
+            <h5>Classification Breakdown</h5>
+            <div class="row g-2 small">
+                <div class="col-6">Total Dishes Processed: <strong>{{ stats.processed_dishes }}</strong></div>
+                <div class="col-6">Automatically Tagged: <strong>{{ stats.auto_tagged }}</strong></div>
+                <div class="col-6">Human Review Queue: <strong>{{ stats.needs_review }}</strong></div>
+                <div class="col-6">Human Approved: <strong>{{ stats.human_approved }}</strong></div>
+                <div class="col-4">Veg: <strong class="text-success">{{ stats.veg }}</strong></div>
+                <div class="col-4">Egg: <strong class="text-warning">{{ stats.egg }}</strong></div>
+                <div class="col-4">Non-Veg: <strong class="text-danger">{{ stats.non_veg }}</strong></div>
+                <div class="col-4">Nuts (+): <strong>{{ stats.nuts_positive }}</strong></div>
+                <div class="col-4">Dairy (+): <strong>{{ stats.dairy_positive }}</strong></div>
+                <div class="col-4">Gluten (+): <strong>{{ stats.gluten_positive }}</strong></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card content-card p-3 h-100">
+            <h5><code>tags.csv</code> Generation &amp; Validation Status</h5>
+            {% if validation.is_valid %}
+                <div class="alert alert-success py-2 small mb-2">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    <strong>Valid Output:</strong> 1:1 ID preservation, exact input row order, allowed labels only, and valid <code>needs_review</code> flags confirmed.
+                </div>
+            {% else %}
+                <div class="alert alert-danger py-2 small mb-2">
+                    <strong>Validation Errors:</strong> {{ validation.errors|join:", " }}
+                </div>
+            {% endif %}
+            <div class="small text-muted">
+                Disk Export Status:
+                {% if csv_exists %}
+                    <span class="badge bg-success">Generated</span> (<code>{{ output_path }}</code>)
+                {% else %}
+                    <span class="badge bg-secondary">Pending Download / Processing</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mb-3 btn-group">
+    <a href="?tab=all" class="btn btn-sm {% if tab != 'unresolved' %}btn-dark{% else %}btn-outline-dark{% endif %}">All Output Rows ({{ validation.output_count }})</a>
+    <a href="?tab=unresolved" class="btn btn-sm {% if tab == 'unresolved' %}btn-warning{% else %}btn-outline-warning{% endif %}">Unresolved Dishes ({{ unresolved_count }})</a>
+</div>
+
+<div class="card content-card p-3">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>id</th>
+                    <th>Dish Name (Reference)</th>
+                    <th>diet</th>
+                    <th>nuts</th>
+                    <th>dairy</th>
+                    <th>gluten</th>
+                    <th>needs_review</th>
+                    <th>Source</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td><code>{{ r.id }}</code></td>
+                    <td class="small">{{ r.dish.dish_name }}</td>
+                    <td><code>{{ r.diet|default:"" }}</code></td>
+                    <td><code>{{ r.nuts|default:"" }}</code></td>
+                    <td><code>{{ r.dairy|default:"" }}</code></td>
+                    <td><code>{{ r.gluten|default:"" }}</code></td>
+                    <td>
+                        {% if r.needs_review == 'yes' %}
+                            <span class="badge bg-warning text-dark">yes</span>
+                        {% else %}
+                            <span class="badge bg-success">no</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if r.source == 'human' %}
+                            <span class="badge bg-info text-dark">Human</span>
+                        {% elif r.source == 'ai' %}
+                            <span class="badge bg-primary">AI</span>
+                        {% else %}
+                            <a href="{% url 'reviews:detail' r.dish.pk %}" class="btn btn-xs btn-outline-warning btn-sm py-0">Review</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No records to display.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&tab={{ tab }}">Previous</a></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&tab={{ tab }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

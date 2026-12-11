@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}AI Tagging | Menu Allergen Tagger{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="mb-0">AI Diet &amp; Allergen Tagging</h2>
+        <p class="text-muted mb-0">
+            Thresholds — Diet: <code>{{ thresholds.diet }}</code>, Nuts: <code>{{ thresholds.nuts }}</code>,
+            Dairy: <code>{{ thresholds.dairy }}</code>, Gluten: <code>{{ thresholds.gluten }}</code>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <form method="post" action="{% url 'tagging:process' %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-play-fill me-1"></i>Process All Dishes ({{ total_dishes }})
+            </button>
+        </form>
+        <a href="{% url 'reviews:list' %}" class="btn btn-warning">
+            <i class="bi bi-person-check me-1"></i>Review Queue ({{ review_count }})
+        </a>
+        <a href="{% url 'reports:download_tags' %}" class="btn btn-success">
+            <i class="bi bi-download me-1"></i>Download tags.csv
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card kpi-card p-3"><div class="kpi-label">Total Input</div><div class="kpi-value">{{ total_dishes }}</div></div></div>
+    <div class="col-md-3"><div class="card kpi-card p-3"><div class="kpi-label">Auto-Tagged</div><div class="kpi-value text-success">{{ auto_count }}</div></div></div>
+    <div class="col-md-3"><div class="card kpi-card p-3"><div class="kpi-label">Needs Review</div><div class="kpi-value text-warning">{{ review_count }}</div></div></div>
+    <div class="col-md-3"><div class="card kpi-card p-3"><div class="kpi-label">Human Reviewed</div><div class="kpi-value text-info">{{ reviewed_count }}</div></div></div>
+</div>
+
+<div class="mb-3 btn-group">
+    <a href="{% url 'tagging:results' %}" class="btn btn-sm {% if not filter_mode %}btn-dark{% else %}btn-outline-dark{% endif %}">All</a>
+    <a href="?filter=auto" class="btn btn-sm {% if filter_mode == 'auto' %}btn-success{% else %}btn-outline-success{% endif %}">Auto-Tagged</a>
+    <a href="?filter=review" class="btn btn-sm {% if filter_mode == 'review' %}btn-warning{% else %}btn-outline-warning{% endif %}">Needs Review</a>
+    <a href="?filter=reviewed" class="btn btn-sm {% if filter_mode == 'reviewed' %}btn-info{% else %}btn-outline-info{% endif %}">Human Reviewed</a>
+</div>
+
+<div class="card content-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Restaurant</th>
+                    <th>Dish &amp; Description</th>
+                    <th>Diet</th>
+                    <th>Nuts</th>
+                    <th>Dairy</th>
+                    <th>Gluten</th>
+                    <th>Review?</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in dishes %}
+                <tr>
+                    <td><code>{{ d.original_dish_id }}</code></td>
+                    <td class="small">{{ d.restaurant.name }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ d.dish_name }}</div>
+                        <div class="small text-muted">{{ d.description|default:"(empty)"|truncatechars:60 }}</div>
+                    </td>
+                    {% if d.prediction %}
+                        <td><span class="badge bg-secondary">{{ d.prediction.predicted_diet }}</span></td>
+                        <td><code>{{ d.prediction.nuts_status }}</code></td>
+                        <td><code>{{ d.prediction.dairy_status }}</code></td>
+                        <td><code>{{ d.prediction.gluten_status }}</code></td>
+                        <td>
+                            {% if d.prediction.needs_review %}
+                                <span class="badge bg-warning text-dark">yes</span>
+                            {% else %}
+                                <span class="badge bg-success">no</span>
+                            {% endif %}
+                        </td>
+                    {% else %}
+                        <td colspan="5" class="text-muted small">Pending AI processing</td>
+                    {% endif %}
+                    <td><a href="{% url 'reviews:detail' d.pk %}" class="btn btn-sm btn-outline-primary">Inspect / Review</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="text-center text-muted py-4">No dishes available. Upload menu.csv first.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-3">
+        <ul class="pagination pagination-sm mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&filter={{ filter_mode }}">Previous</a></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&filter={{ filter_mode }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
